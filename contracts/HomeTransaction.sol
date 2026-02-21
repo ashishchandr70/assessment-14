@@ -45,6 +45,10 @@ contract HomeTransaction {
         address payable _seller,
         address payable _buyer) public {
         require(_price >= _realtorFee, "Price needs to be more than realtor fee!");
+        require(
+            _realtorFee < _price * depositPercentage / 100,
+            "Realtor fee is equal to, or exceeds, minimum deposit"
+        );
 
         realtor = _realtor;
         seller = _seller;
@@ -107,7 +111,10 @@ contract HomeTransaction {
     }
 
     function anyWithdrawFromTransaction() public {
-        require(buyer == msg.sender || finalizeDeadline <= now, "Only buyer can withdraw before transaction deadline");
+        require(
+            buyer == msg.sender && finalizeDeadline > now,
+            "Only buyer can withdraw before transaction deadline"
+        );
 
         require(contractState == ContractState.WaitingFinalization, "Wrong contract state");
 

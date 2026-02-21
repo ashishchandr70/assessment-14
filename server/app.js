@@ -4,7 +4,6 @@ const mongoose = require('mongoose');
 const morgan = require('morgan');
 const cors = require('cors');
 const http = require('http');
-const bodyParser = require('body-parser');
 const config = require('./config/config');
 require('dotenv').config();
 
@@ -17,6 +16,11 @@ const corsOptions = {
   optionsSuccessStatus: 204,
 };
 
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.use(morgan('dev'));
+
 app.use(express.static(path.join(__dirname, 'uploads')));
 
 app.use(cors(corsOptions));
@@ -27,7 +31,9 @@ const common = require('./routes/common');
 const property = require('./routes/property');
 const email = require('./routes/email');
 
-app.get('/', (req, res) => { res.status(200).send('Success'); });
+app.get('/', (req, res) => {
+  res.status(200).send('Success');
+});
 
 app.use('/api/user', users);
 app.use('/api/auth', auth);
@@ -37,6 +43,19 @@ app.use('/api/email', email);
 
 const PORT = process.env.PORT || 5001;
 
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+const bConnectMongoDb = process.env.NODE_ENV === 'production';
+if (bConnectMongoDb) {
+  mongoose
+    .connect(config.localDB)
+    .then(() => console.log('Connected to MongoDB'))
+    .catch((err) => console.error('MongoDB connection error:', err));
+}
+
+
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+module.exports = { app, server };
